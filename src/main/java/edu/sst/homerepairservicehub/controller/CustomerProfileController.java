@@ -32,7 +32,20 @@ public class CustomerProfileController {
     public List<CustomerProfileResponse> findAll(
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
-        return service.findAll();
+        return service.findAll(CollectionQuery.page(page, size));
+    }
+
+    @GetMapping("/{id}")
+    public CustomerProfileResponse findById(@PathVariable @Positive long id) {
+        return service.findById(id);
+    }
+
+    @GetMapping("/search")
+    public List<CustomerProfileResponse> searchByTag(
+            @RequestParam String tag,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
+        return service.searchByTag(CollectionQuery.tag(tag), CollectionQuery.page(page, size));
     }
 
     @PutMapping("/{id}")

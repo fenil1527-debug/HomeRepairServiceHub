@@ -10,6 +10,7 @@ import edu.sst.homerepairservicehub.repository.CustomerProfileRepository;
 import edu.sst.homerepairservicehub.repository.RepairRequestRepository;
 import java.util.LinkedHashSet;
 import java.util.List;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,8 +28,24 @@ public class RepairRequestService {
     }
 
     @Transactional(readOnly = true)
-    public List<RepairRequestResponse> findAll() {
-        return repository.findAll().stream().map(this::response).toList();
+    public List<RepairRequestResponse> findAll(Pageable pageable) {
+        return repository.findAll(pageable).map(this::response).getContent();
+    }
+
+    @Transactional(readOnly = true)
+    public RepairRequestResponse findById(long id) {
+        return response(requireRepairRequest(id));
+    }
+
+    @Transactional(readOnly = true)
+    public List<RepairRequestResponse> searchByTag(String tag, Pageable pageable) {
+        return repository.findDistinctByTag(tag, pageable).stream().map(this::response).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<RepairRequestResponse> findByOwnerId(long ownerId, Pageable pageable) {
+        owner(ownerId);
+        return repository.findByOwner_Id(ownerId, pageable).stream().map(this::response).toList();
     }
 
     public RepairRequestResponse create(RepairRequestCreateRequest input) {

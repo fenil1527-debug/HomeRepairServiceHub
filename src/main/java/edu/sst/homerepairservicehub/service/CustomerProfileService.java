@@ -9,6 +9,7 @@ import edu.sst.homerepairservicehub.repository.CustomerProfileRepository;
 import java.util.LinkedHashSet;
 import java.util.List;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,8 +25,18 @@ public class CustomerProfileService {
     }
 
     @Transactional(readOnly = true)
-    public List<CustomerProfileResponse> findAll() {
-        return repository.findAll().stream().map(this::response).toList();
+    public List<CustomerProfileResponse> findAll(Pageable pageable) {
+        return repository.findAll(pageable).map(this::response).getContent();
+    }
+
+    @Transactional(readOnly = true)
+    public CustomerProfileResponse findById(long id) {
+        return response(requireCustomerProfile(id));
+    }
+
+    @Transactional(readOnly = true)
+    public List<CustomerProfileResponse> searchByTag(String tag, Pageable pageable) {
+        return repository.findDistinctByTag(tag, pageable).stream().map(this::response).toList();
     }
 
     public CustomerProfileResponse create(CustomerProfileCreateRequest input) {
