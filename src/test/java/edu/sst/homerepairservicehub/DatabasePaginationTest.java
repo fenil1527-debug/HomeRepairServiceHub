@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import edu.sst.homerepairservicehub.dto.CustomerProfilePatchRequest;
 import edu.sst.homerepairservicehub.entity.CustomerProfile;
 import edu.sst.homerepairservicehub.entity.RepairRequest;
+import edu.sst.homerepairservicehub.exception.DuplicateCustomerProfileEmailException;
 import edu.sst.homerepairservicehub.repository.CustomerProfileRepository;
 import edu.sst.homerepairservicehub.repository.RepairRequestRepository;
 import edu.sst.homerepairservicehub.service.CustomerProfileService;
@@ -17,9 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
-import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:foundation",
@@ -52,8 +51,7 @@ class DatabasePaginationTest {
         patch.setEmail("SAM@EXAMPLE.TEST");
 
         assertThatThrownBy(() -> profileService.patch(other.getId(), patch))
-                .isInstanceOfSatisfying(ResponseStatusException.class,
-                        error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+                .isInstanceOf(DuplicateCustomerProfileEmailException.class);
         assertThat(other.getEmail()).isEqualTo("alex@example.test");
         assertThat(other.getName()).isEqualTo("Alex Rao");
     }

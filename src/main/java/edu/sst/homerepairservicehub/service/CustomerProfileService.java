@@ -6,22 +6,26 @@ import edu.sst.homerepairservicehub.dto.CustomerProfilePatchRequest;
 import edu.sst.homerepairservicehub.dto.CustomerProfileReplaceRequest;
 import edu.sst.homerepairservicehub.dto.CustomerProfileResponse;
 import edu.sst.homerepairservicehub.entity.CustomerProfile;
+import edu.sst.homerepairservicehub.exception.CustomerProfileNotFoundException;
+import edu.sst.homerepairservicehub.exception.DuplicateCustomerProfileEmailException;
 import edu.sst.homerepairservicehub.repository.CustomerProfileRepository;
+import java.sql.SQLException;
 import java.util.LinkedHashSet;
 import java.util.List;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @Transactional
 public class CustomerProfileService {
+    private final RequestChecks checks;
     private final CustomerProfileRepository repository;
 
-    public CustomerProfileService(CustomerProfileRepository repository) {
+    public CustomerProfileService(CustomerProfileRepository repository,
+            RequestChecks checks) {
+        this.checks = checks;
         this.repository = repository;
     }
 
@@ -38,11 +42,13 @@ public class CustomerProfileService {
 
     @Transactional(readOnly = true)
     public CustomerProfilePageResponse searchByTag(String tag, Pageable pageable) {
+        String normalizedTag = checks.tag(tag);
         return CustomerProfilePageResponse.from(
-                PageQuery.fetch(pageable, p -> repository.findDistinctByTag(tag, p)).map(this::response));
+                PageQuery.fetch(pageable, p -> repository.findDistinctByTag(normalizedTag, p)).map(this::response));
     }
 
     public CustomerProfileResponse create(CustomerProfileCreateRequest input) {
+        checks.body(input);
         checkEmailAvailable(input.email(), null);
         var profile = new CustomerProfile(input.name(), input.email(),
                 input.description(), new LinkedHashSet<>(input.tags()));
@@ -50,6 +56,7 @@ public class CustomerProfileService {
     }
 
     public CustomerProfileResponse replace(long id, CustomerProfileReplaceRequest input) {
+        checks.body(input);
         var profile = requireCustomerProfile(id);
         checkEmailAvailable(input.email(), id);
         profile.update(input.name(), input.email(),
@@ -58,6 +65,7 @@ public class CustomerProfileService {
     }
 
     public CustomerProfileResponse patch(long id, CustomerProfilePatchRequest input) {
+        checks.body(input);
         var profile = requireCustomerProfile(id);
         if (input.getEmail() != null) {
             checkEmailAvailable(input.getEmail(), id);
@@ -71,14 +79,14 @@ public class CustomerProfileService {
     }
 
     private CustomerProfile requireCustomerProfile(long id) {
-        return repository.findById(id).orElseThrow(() ->
-                new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer profile not found"));
+        checks.positiveId(id);
+        return repository.findById(id).orElseThrow(() -> new CustomerProfileNotFoundException(id));
     }
 
     private void checkEmailAvailable(String email, Long currentId) {
         var match = repository.findByEmailIgnoreCase(email);
         if (match.isPresent() && !match.get().getId().equals(currentId)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already in use");
+            throw new DuplicateCustomerProfileEmailException();
         }
     }
 
@@ -87,7 +95,11 @@ public class CustomerProfileService {
         try {
             return response(repository.saveAndFlush(profile));
         } catch (DataIntegrityViolationException ex) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already in use", ex);
+            // H2 reports unique-key violations with SQLState 23505.
+            if (ex.getMostSpecificCause() instanceof SQLException sql && "23505".equals(sql.getSQLState())) {
+                throw new DuplicateCustomerProfileEmailException(ex);
+            }
+            throw ex;
         }
     }
 

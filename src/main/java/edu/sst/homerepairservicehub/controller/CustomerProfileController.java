@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -32,7 +33,7 @@ public class CustomerProfileController {
     public CustomerProfilePageResponse findAll(
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
-        return service.findAll(CollectionQuery.page(page, size));
+        return service.findAll(PageRequest.of(page, size));
     }
 
     @GetMapping("/{id}")
@@ -45,7 +46,7 @@ public class CustomerProfileController {
             @RequestParam String tag,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
-        return service.searchByTag(CollectionQuery.tag(tag), CollectionQuery.page(page, size));
+        return service.searchByTag(tag, PageRequest.of(page, size));
     }
 
     @PutMapping("/{id}")

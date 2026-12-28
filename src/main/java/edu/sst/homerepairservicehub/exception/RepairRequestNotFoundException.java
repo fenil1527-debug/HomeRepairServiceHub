@@ -1,0 +1,11 @@
+package edu.sst.homerepairservicehub.exception;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ResponseStatus;
+
+@ResponseStatus(HttpStatus.NOT_FOUND)
+public class RepairRequestNotFoundException extends RuntimeException {
+    public RepairRequestNotFoundException(long id) {
+        super("Repair request " + id + " was not found");
+    }
+}

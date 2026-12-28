@@ -7,23 +7,26 @@ import edu.sst.homerepairservicehub.dto.RepairRequestReplaceRequest;
 import edu.sst.homerepairservicehub.dto.RepairRequestResponse;
 import edu.sst.homerepairservicehub.entity.CustomerProfile;
 import edu.sst.homerepairservicehub.entity.RepairRequest;
+import edu.sst.homerepairservicehub.exception.CustomerProfileNotFoundException;
+import edu.sst.homerepairservicehub.exception.RepairRequestNotFoundException;
 import edu.sst.homerepairservicehub.repository.CustomerProfileRepository;
 import edu.sst.homerepairservicehub.repository.RepairRequestRepository;
 import java.util.LinkedHashSet;
 import java.util.List;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @Transactional
 public class RepairRequestService {
+    private final RequestChecks checks;
     private final RepairRequestRepository repository;
     private final CustomerProfileRepository profiles;
 
-    public RepairRequestService(RepairRequestRepository repository, CustomerProfileRepository profiles) {
+    public RepairRequestService(RepairRequestRepository repository, CustomerProfileRepository profiles,
+            RequestChecks checks) {
+        this.checks = checks;
         this.repository = repository;
         this.profiles = profiles;
     }
@@ -41,8 +44,9 @@ public class RepairRequestService {
 
     @Transactional(readOnly = true)
     public RepairRequestPageResponse searchByTag(String tag, Pageable pageable) {
+        String normalizedTag = checks.tag(tag);
         return RepairRequestPageResponse.from(
-                PageQuery.fetch(pageable, p -> repository.findDistinctByTag(tag, p)).map(this::response));
+                PageQuery.fetch(pageable, p -> repository.findDistinctByTag(normalizedTag, p)).map(this::response));
     }
 
     @Transactional(readOnly = true)
@@ -53,12 +57,14 @@ public class RepairRequestService {
     }
 
     public RepairRequestResponse create(RepairRequestCreateRequest input) {
+        checks.body(input);
         var listing = new RepairRequest(owner(input.customerId()), input.title(),
                 input.description(), new LinkedHashSet<>(input.tags()));
         return response(repository.save(listing));
     }
 
     public RepairRequestResponse replace(long id, RepairRequestReplaceRequest input) {
+        checks.body(input);
         var listing = requireRepairRequest(id);
         listing.update(input.title(), owner(input.customerId()),
                 input.description(), new LinkedHashSet<>(input.tags()));
@@ -66,6 +72,7 @@ public class RepairRequestService {
     }
 
     public RepairRequestResponse patch(long id, RepairRequestPatchRequest input) {
+        checks.body(input);
         var listing = requireRepairRequest(id);
         listing.update(
                 input.getTitle() == null ? listing.getTitle() : input.getTitle(),
@@ -76,13 +83,13 @@ public class RepairRequestService {
     }
 
     private RepairRequest requireRepairRequest(long id) {
-        return repository.findById(id).orElseThrow(() ->
-                new ResponseStatusException(HttpStatus.NOT_FOUND, "Repair request not found"));
+        checks.positiveId(id);
+        return repository.findById(id).orElseThrow(() -> new RepairRequestNotFoundException(id));
     }
 
     private CustomerProfile owner(long id) {
-        return profiles.findById(id).orElseThrow(() ->
-                new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer profile not found"));
+        checks.positiveId(id);
+        return profiles.findById(id).orElseThrow(() -> new CustomerProfileNotFoundException(id));
     }
 
     private RepairRequestResponse response(RepairRequest listing) {
