@@ -43,6 +43,7 @@ public class CustomerProfileService {
     }
 
     public CustomerProfileResponse create(CustomerProfileCreateRequest input) {
+        checkEmailAvailable(input.email(), null);
         var profile = new CustomerProfile(input.name(), input.email(),
                 input.description(), new LinkedHashSet<>(input.tags()));
         return save(profile);
@@ -50,6 +51,7 @@ public class CustomerProfileService {
 
     public CustomerProfileResponse replace(long id, CustomerProfileReplaceRequest input) {
         var profile = requireCustomerProfile(id);
+        checkEmailAvailable(input.email(), id);
         profile.update(input.name(), input.email(),
                 input.description(), new LinkedHashSet<>(input.tags()));
         return save(profile);
@@ -57,6 +59,9 @@ public class CustomerProfileService {
 
     public CustomerProfileResponse patch(long id, CustomerProfilePatchRequest input) {
         var profile = requireCustomerProfile(id);
+        if (input.getEmail() != null) {
+            checkEmailAvailable(input.getEmail(), id);
+        }
         profile.update(
                 input.getName() == null ? profile.getName() : input.getName(),
                 input.getEmail() == null ? profile.getEmail() : input.getEmail(),
@@ -70,7 +75,15 @@ public class CustomerProfileService {
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer profile not found"));
     }
 
+    private void checkEmailAvailable(String email, Long currentId) {
+        var match = repository.findByEmailIgnoreCase(email);
+        if (match.isPresent() && !match.get().getId().equals(currentId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already in use");
+        }
+    }
+
     private CustomerProfileResponse save(CustomerProfile profile) {
+        // The database constraint still protects concurrent writes after the lookup.
         try {
             return response(repository.saveAndFlush(profile));
         } catch (DataIntegrityViolationException ex) {

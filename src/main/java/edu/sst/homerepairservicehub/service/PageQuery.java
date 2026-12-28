@@ -6,17 +6,20 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 final class PageQuery {
+    private static final Sort BY_ID = Sort.by(Sort.Direction.ASC, "id");
+
     private PageQuery() {}
 
     static <T> Page<T> fetch(Pageable requested, Function<Pageable, Page<T>> query) {
         if (requested.getOffset() <= Integer.MAX_VALUE) {
-            return query.apply(requested);
+            return query.apply(PageRequest.of(requested.getPageNumber(), requested.getPageSize(), BY_ID));
         }
 
         // JPA offsets are ints. Use the same filter on a tiny page to recover the total.
-        long total = query.apply(PageRequest.of(0, 1)).getTotalElements();
+        long total = query.apply(PageRequest.of(0, 1, BY_ID)).getTotalElements();
         return new PageImpl<>(List.of(), requested, total);
     }
 }

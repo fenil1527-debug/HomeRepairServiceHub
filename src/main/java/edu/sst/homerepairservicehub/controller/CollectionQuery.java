@@ -1,7 +1,6 @@
 package edu.sst.homerepairservicehub.controller;
 
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -9,7 +8,7 @@ final class CollectionQuery {
     private CollectionQuery() {}
 
     static PageRequest page(int page, int size) {
-        return PageRequest.of(page, size, Sort.by("id"));
+        return PageRequest.of(page, size);
     }
 
     static String tag(String value) {
