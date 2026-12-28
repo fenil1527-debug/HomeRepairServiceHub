@@ -30,10 +30,17 @@ public class RepairRequest {
     protected RepairRequest() {}
 
     public RepairRequest(CustomerProfile owner, String title, String description, Set<String> tags) {
+        update(title, owner, description, tags);
+    }
+
+    public void update(String title, CustomerProfile owner, String description, Set<String> tags) {
         this.title = title;
         this.owner = Objects.requireNonNull(owner);
         this.description = description;
-        this.tags.addAll(tags);
+        if (!this.tags.equals(tags)) {
+            this.tags.clear();
+            this.tags.addAll(tags);
+        }
     }
 
     public Long getId() {

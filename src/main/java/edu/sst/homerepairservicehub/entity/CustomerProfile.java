@@ -29,10 +29,17 @@ public class CustomerProfile {
     protected CustomerProfile() {}
 
     public CustomerProfile(String name, String email, String description, Set<String> tags) {
+        update(name, email, description, tags);
+    }
+
+    public void update(String name, String email, String description, Set<String> tags) {
         this.name = name;
         this.email = email.strip().toLowerCase(Locale.ROOT);
         this.description = description;
-        this.tags.addAll(tags);
+        if (!this.tags.equals(tags)) {
+            this.tags.clear();
+            this.tags.addAll(tags);
+        }
     }
 
     public Long getId() {

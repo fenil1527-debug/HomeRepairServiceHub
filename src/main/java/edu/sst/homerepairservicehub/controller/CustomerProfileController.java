@@ -1,11 +1,17 @@
 package edu.sst.homerepairservicehub.controller;
 
+import edu.sst.homerepairservicehub.dto.CustomerProfileCreateRequest;
+import edu.sst.homerepairservicehub.dto.CustomerProfilePatchRequest;
+import edu.sst.homerepairservicehub.dto.CustomerProfileReplaceRequest;
 import edu.sst.homerepairservicehub.dto.CustomerProfileResponse;
 import edu.sst.homerepairservicehub.service.CustomerProfileService;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Positive;
 import java.util.List;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/profiles")
@@ -16,8 +22,28 @@ public class CustomerProfileController {
         this.service = service;
     }
 
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public CustomerProfileResponse create(@Valid @RequestBody CustomerProfileCreateRequest input) {
+        return service.create(input);
+    }
+
     @GetMapping
-    public List<CustomerProfileResponse> findAll() {
+    public List<CustomerProfileResponse> findAll(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
         return service.findAll();
+    }
+
+    @PutMapping("/{id}")
+    public CustomerProfileResponse replace(@PathVariable @Positive long id,
+            @Valid @RequestBody CustomerProfileReplaceRequest input) {
+        return service.replace(id, input);
+    }
+
+    @PatchMapping("/{id}")
+    public CustomerProfileResponse patch(@PathVariable @Positive long id,
+            @Valid @RequestBody CustomerProfilePatchRequest input) {
+        return service.patch(id, input);
     }
 }
