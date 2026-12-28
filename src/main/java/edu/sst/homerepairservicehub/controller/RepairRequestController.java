@@ -1,6 +1,7 @@
 package edu.sst.homerepairservicehub.controller;
 
 import edu.sst.homerepairservicehub.dto.RepairRequestCreateRequest;
+import edu.sst.homerepairservicehub.dto.RepairRequestPageResponse;
 import edu.sst.homerepairservicehub.dto.RepairRequestPatchRequest;
 import edu.sst.homerepairservicehub.dto.RepairRequestReplaceRequest;
 import edu.sst.homerepairservicehub.dto.RepairRequestResponse;
@@ -9,7 +10,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
-import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -29,7 +29,7 @@ public class RepairRequestController {
     }
 
     @GetMapping
-    public List<RepairRequestResponse> findAll(
+    public RepairRequestPageResponse findAll(
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
         return service.findAll(CollectionQuery.page(page, size));
@@ -41,7 +41,7 @@ public class RepairRequestController {
     }
 
     @GetMapping("/search")
-    public List<RepairRequestResponse> searchByTag(
+    public RepairRequestPageResponse searchByTag(
             @RequestParam String tag,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
@@ -49,7 +49,7 @@ public class RepairRequestController {
     }
 
     @GetMapping("/by-owner/{ownerId}")
-    public List<RepairRequestResponse> findByOwnerId(
+    public RepairRequestPageResponse findByOwnerId(
             @PathVariable @Positive long ownerId,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {

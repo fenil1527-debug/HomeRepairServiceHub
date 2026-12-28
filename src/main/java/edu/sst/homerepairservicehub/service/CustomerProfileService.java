@@ -1,6 +1,7 @@
 package edu.sst.homerepairservicehub.service;
 
 import edu.sst.homerepairservicehub.dto.CustomerProfileCreateRequest;
+import edu.sst.homerepairservicehub.dto.CustomerProfilePageResponse;
 import edu.sst.homerepairservicehub.dto.CustomerProfilePatchRequest;
 import edu.sst.homerepairservicehub.dto.CustomerProfileReplaceRequest;
 import edu.sst.homerepairservicehub.dto.CustomerProfileResponse;
@@ -25,8 +26,9 @@ public class CustomerProfileService {
     }
 
     @Transactional(readOnly = true)
-    public List<CustomerProfileResponse> findAll(Pageable pageable) {
-        return repository.findAll(pageable).map(this::response).getContent();
+    public CustomerProfilePageResponse findAll(Pageable pageable) {
+        return CustomerProfilePageResponse.from(
+                PageQuery.fetch(pageable, repository::findAll).map(this::response));
     }
 
     @Transactional(readOnly = true)
@@ -35,8 +37,9 @@ public class CustomerProfileService {
     }
 
     @Transactional(readOnly = true)
-    public List<CustomerProfileResponse> searchByTag(String tag, Pageable pageable) {
-        return repository.findDistinctByTag(tag, pageable).stream().map(this::response).toList();
+    public CustomerProfilePageResponse searchByTag(String tag, Pageable pageable) {
+        return CustomerProfilePageResponse.from(
+                PageQuery.fetch(pageable, p -> repository.findDistinctByTag(tag, p)).map(this::response));
     }
 
     public CustomerProfileResponse create(CustomerProfileCreateRequest input) {

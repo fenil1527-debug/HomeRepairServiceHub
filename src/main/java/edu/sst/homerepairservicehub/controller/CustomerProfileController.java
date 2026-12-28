@@ -1,6 +1,7 @@
 package edu.sst.homerepairservicehub.controller;
 
 import edu.sst.homerepairservicehub.dto.CustomerProfileCreateRequest;
+import edu.sst.homerepairservicehub.dto.CustomerProfilePageResponse;
 import edu.sst.homerepairservicehub.dto.CustomerProfilePatchRequest;
 import edu.sst.homerepairservicehub.dto.CustomerProfileReplaceRequest;
 import edu.sst.homerepairservicehub.dto.CustomerProfileResponse;
@@ -9,7 +10,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
-import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -29,7 +29,7 @@ public class CustomerProfileController {
     }
 
     @GetMapping
-    public List<CustomerProfileResponse> findAll(
+    public CustomerProfilePageResponse findAll(
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
         return service.findAll(CollectionQuery.page(page, size));
@@ -41,7 +41,7 @@ public class CustomerProfileController {
     }
 
     @GetMapping("/search")
-    public List<CustomerProfileResponse> searchByTag(
+    public CustomerProfilePageResponse searchByTag(
             @RequestParam String tag,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {

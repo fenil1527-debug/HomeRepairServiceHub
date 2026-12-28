@@ -1,6 +1,7 @@
 package edu.sst.homerepairservicehub.service;
 
 import edu.sst.homerepairservicehub.dto.RepairRequestCreateRequest;
+import edu.sst.homerepairservicehub.dto.RepairRequestPageResponse;
 import edu.sst.homerepairservicehub.dto.RepairRequestPatchRequest;
 import edu.sst.homerepairservicehub.dto.RepairRequestReplaceRequest;
 import edu.sst.homerepairservicehub.dto.RepairRequestResponse;
@@ -28,8 +29,9 @@ public class RepairRequestService {
     }
 
     @Transactional(readOnly = true)
-    public List<RepairRequestResponse> findAll(Pageable pageable) {
-        return repository.findAll(pageable).map(this::response).getContent();
+    public RepairRequestPageResponse findAll(Pageable pageable) {
+        return RepairRequestPageResponse.from(
+                PageQuery.fetch(pageable, repository::findAll).map(this::response));
     }
 
     @Transactional(readOnly = true)
@@ -38,14 +40,16 @@ public class RepairRequestService {
     }
 
     @Transactional(readOnly = true)
-    public List<RepairRequestResponse> searchByTag(String tag, Pageable pageable) {
-        return repository.findDistinctByTag(tag, pageable).stream().map(this::response).toList();
+    public RepairRequestPageResponse searchByTag(String tag, Pageable pageable) {
+        return RepairRequestPageResponse.from(
+                PageQuery.fetch(pageable, p -> repository.findDistinctByTag(tag, p)).map(this::response));
     }
 
     @Transactional(readOnly = true)
-    public List<RepairRequestResponse> findByOwnerId(long ownerId, Pageable pageable) {
+    public RepairRequestPageResponse findByOwnerId(long ownerId, Pageable pageable) {
         owner(ownerId);
-        return repository.findByOwner_Id(ownerId, pageable).stream().map(this::response).toList();
+        return RepairRequestPageResponse.from(
+                PageQuery.fetch(pageable, p -> repository.findByOwner_Id(ownerId, p)).map(this::response));
     }
 
     public RepairRequestResponse create(RepairRequestCreateRequest input) {

@@ -43,11 +43,11 @@ class ProjectFoundationTest {
 
         mvc.perform(get("/api/profiles"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.email == 'alex@example.test')].id")
+                .andExpect(jsonPath("$.content[?(@.email == 'alex@example.test')].id")
                         .value(org.hamcrest.Matchers.contains(owner.getId().intValue())));
         mvc.perform(get("/api/listings"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.title == 'Loose hinge')].customerId")
+                .andExpect(jsonPath("$.content[?(@.title == 'Loose hinge')].customerId")
                         .value(org.hamcrest.Matchers.contains(owner.getId().intValue())));
     }
 
