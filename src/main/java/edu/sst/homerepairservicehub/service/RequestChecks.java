@@ -19,7 +19,8 @@ class RequestChecks {
         var violations = validator.validate(input);
         if (!violations.isEmpty()) {
             var violation = violations.iterator().next();
-            throw new InvalidRequestException(violation.getPropertyPath() + " " + violation.getMessage());
+            String field = violation.getPropertyPath().toString();
+            throw new InvalidRequestException(field, field + " " + violation.getMessage());
         }
     }
 
@@ -31,7 +32,7 @@ class RequestChecks {
 
     String tag(String value) {
         if (value == null || value.isBlank() || value.strip().length() > 40) {
-            throw new InvalidRequestException("Tag must be 1 to 40 characters");
+            throw new InvalidRequestException("tag", "Tag must be 1 to 40 characters");
         }
         return value.strip();
     }
